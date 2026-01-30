@@ -25,6 +25,7 @@ export default function DetailTable() {
             <th className="text-left py-4 px-4 font-semibold">Position</th>
             <th className="text-right py-4 px-4 font-semibold">Budget Début</th>
             <th className="text-right py-4 px-4 font-semibold">Masse Sal.</th>
+            <th className="text-right py-4 px-4 font-semibold">Dépense</th>
             <th className="text-right py-4 px-4 font-semibold">Revenus</th>
             <th className="text-right py-4 px-4 font-semibold">LT / RS</th>
             <th className="text-right py-4 px-4 font-semibold">Budget Fin</th>
@@ -61,6 +62,13 @@ export default function DetailTable() {
                   <span className="text-xs text-orange-500 block mt-1">
                     (T{split.joueurLibere.tour} libéré)
                   </span>
+                )}
+              </td>
+              <td className="py-4 px-4 text-right font-mono">
+                {split.expense > 0 ? (
+                  <span className="text-amber-500">-{formatMoney(split.expense)}</span>
+                ) : (
+                  <span className={isDark ? 'text-slate-500' : 'text-slate-400'}>-</span>
                 )}
               </td>
               <td className="py-4 px-4 text-right font-mono text-green-500">

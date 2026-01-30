@@ -53,6 +53,7 @@ export const DEFAULT_PARAMETERS = {
     luxuryLine: 570001,
     cap: 570000,
     floor: 285000,
+    floorPercentage: 52, // Paramètre x pour la formule du floor dynamique
   },
 
   luxuryTaxRates: [

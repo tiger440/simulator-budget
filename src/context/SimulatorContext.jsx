@@ -26,6 +26,7 @@ const initialState = {
       positions: [4, 4, 4, 4, 4], // 5 splits par défaut
       gamesData: Array(5).fill(null).map(() => createDefaultGamesData()),
       roster: createDefaultRoster(), // 5 joueurs avec salaires individuels
+      expenses: Array(5).fill(0), // Dépenses par split
     },
   ],
   activeTeamId: 1,
@@ -61,6 +62,7 @@ function simulatorReducer(state, action) {
           ...team,
           positions: adjustPositionsLength(team.positions, numSplits),
           gamesData: adjustGamesDataLength(team.gamesData, numSplits),
+          expenses: adjustExpensesLength(team.expenses, numSplits),
         })),
       };
     }
@@ -115,6 +117,33 @@ function simulatorReducer(state, action) {
         ...state,
         teams: state.teams.map(team =>
           team.id === teamId ? { ...team, positions } : team
+        ),
+      };
+    }
+
+    case 'SET_TEAM_EXPENSE': {
+      const { teamId, splitIndex, expense } = action.payload;
+      return {
+        ...state,
+        teams: state.teams.map(team =>
+          team.id === teamId
+            ? {
+                ...team,
+                expenses: (team.expenses || []).map((e, i) =>
+                  i === splitIndex ? expense : e
+                ),
+              }
+            : team
+        ),
+      };
+    }
+
+    case 'SET_ALL_EXPENSES': {
+      const { teamId, expenses } = action.payload;
+      return {
+        ...state,
+        teams: state.teams.map(team =>
+          team.id === teamId ? { ...team, expenses } : team
         ),
       };
     }
@@ -205,6 +234,7 @@ function simulatorReducer(state, action) {
             positions: Array(state.numSplits).fill(4),
             gamesData: Array(state.numSplits).fill(null).map(() => createDefaultGamesData()),
             roster: createDefaultRoster(),
+            expenses: Array(state.numSplits).fill(0),
           },
         ],
         activeTeamId: newId,
@@ -323,6 +353,17 @@ function adjustGamesDataLength(gamesData, newLength) {
   return gamesData.slice(0, newLength);
 }
 
+function adjustExpensesLength(expenses, newLength) {
+  if (!expenses) {
+    return Array(newLength).fill(0);
+  }
+  if (expenses.length === newLength) return expenses;
+  if (expenses.length < newLength) {
+    return [...expenses, ...Array(newLength - expenses.length).fill(0)];
+  }
+  return expenses.slice(0, newLength);
+}
+
 export function SimulatorProvider({ children }) {
   const [state, dispatch] = useReducer(simulatorReducer, initialState);
 
@@ -360,13 +401,14 @@ export function SimulatorProvider({ children }) {
       masseSalariale: teamMasseSalariale,
     };
 
-    const result = simulateMultipleSplits(dataForSimulation, teamParams);
+    const result = simulateMultipleSplits(dataForSimulation, teamParams, team.expenses || []);
     return {
       teamId: team.id,
       teamName: team.name,
       teamColor: team.color,
       inputMode: state.inputMode,
       masseSalariale: teamMasseSalariale,
+      expenses: team.expenses || [],
       roster: team.roster,
       ...result,
       alerts: generateAlerts(result),
@@ -395,6 +437,10 @@ export function SimulatorProvider({ children }) {
       dispatch({ type: 'SET_TEAM_GAMES', payload: { teamId, splitIndex, gamesWon, bosWon } }),
     setAllGames: (teamId, gamesData) =>
       dispatch({ type: 'SET_ALL_GAMES', payload: { teamId, gamesData } }),
+    setTeamExpense: (teamId, splitIndex, expense) =>
+      dispatch({ type: 'SET_TEAM_EXPENSE', payload: { teamId, splitIndex, expense } }),
+    setAllExpenses: (teamId, expenses) =>
+      dispatch({ type: 'SET_ALL_EXPENSES', payload: { teamId, expenses } }),
 
     // Actions pour le roster
     updatePlayerSalary: (teamId, playerId, salary) =>

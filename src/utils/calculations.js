@@ -87,6 +87,19 @@ export function calculateLuxuryTax(masseSalariale, params = DEFAULT_PARAMETERS) 
 }
 
 /**
+ * Calcule le Salary Floor dynamiquement (en euros)
+ * Formule: ((masseSalariale + revenusGarantis) / (masseSalariale × 0.75)) × 100 × 1000
+ * @param {number} masseSalariale - La masse salariale de l'équipe
+ * @param {number} revenusGarantis - Les revenus garantis (défaut: 0)
+ * @returns {number} - Le floor calculé en euros
+ */
+export function calculateSalaryFloor(masseSalariale, revenusGarantis = 0) {
+  if (!masseSalariale || masseSalariale <= 0) return 0;
+  const ratio = (masseSalariale + revenusGarantis) / (masseSalariale * 0.75);
+  return Math.round(ratio * 100 * 1000);
+}
+
+/**
  * Calcule le total des revenus pour un split
  * @param {number|object} positionOrGames - Position (1-6) ou objet {gamesWon, bosWon}
  */
@@ -132,8 +145,9 @@ export function getBudgetStatus(budget) {
  * @param {number|object} positionOrGames - Position (1-6) ou objet {gamesWon, bosWon}
  * @param {number} masseSalariale - Masse salariale
  * @param {object} params - Paramètres
+ * @param {number} expense - Dépense additionnelle pour ce split (défaut: 0)
  */
-export function simulateSplit(budgetStart, positionOrGames, masseSalariale, params = DEFAULT_PARAMETERS) {
+export function simulateSplit(budgetStart, positionOrGames, masseSalariale, params = DEFAULT_PARAMETERS, expense = 0) {
   const revenues = calculateTotalRevenues(positionOrGames, params);
   const luxuryTax = calculateLuxuryTax(masseSalariale, params);
 
@@ -147,7 +161,7 @@ export function simulateSplit(budgetStart, positionOrGames, masseSalariale, para
     position = positionOrGames;
   }
 
-  let budgetEnd = budgetStart - masseSalariale + revenues.total - luxuryTax;
+  let budgetEnd = budgetStart - masseSalariale + revenues.total - luxuryTax - expense;
 
   // Gestion du crédit de trésorerie
   let creditTresorerie = 0;
@@ -173,7 +187,7 @@ export function simulateSplit(budgetStart, positionOrGames, masseSalariale, para
     }
 
     masseSalariale = nouvelleMasse;
-    budgetEnd = budgetStart - masseSalariale + revenues.total - luxuryTax + creditTresorerie;
+    budgetEnd = budgetStart - masseSalariale + revenues.total - luxuryTax - expense + creditTresorerie;
   }
 
   // Plancher minimum
@@ -186,6 +200,7 @@ export function simulateSplit(budgetStart, positionOrGames, masseSalariale, para
     position,
     gamesData,
     masseSalariale,
+    expense,
     revenues,
     luxuryTax,
     creditTresorerie,
@@ -200,17 +215,20 @@ export function simulateSplit(budgetStart, positionOrGames, masseSalariale, para
  * Simule plusieurs splits
  * @param {Array} positionsOrGames - Array de positions (1-6) ou d'objets {gamesWon, bosWon}
  * @param {object} params - Paramètres
+ * @param {Array} expenses - Array de dépenses par split (optionnel)
  */
-export function simulateMultipleSplits(positionsOrGames, params = DEFAULT_PARAMETERS) {
+export function simulateMultipleSplits(positionsOrGames, params = DEFAULT_PARAMETERS, expenses = []) {
   const results = [];
   let currentBudget = params.budgetInitial;
   let currentMasseSalariale = params.masseSalariale;
   let totalLuxuryTax = 0;
   let totalRevenueSharing = 0;
   let totalCreditTresorerie = 0;
+  let totalExpenses = 0;
 
   for (let i = 0; i < positionsOrGames.length; i++) {
-    const result = simulateSplit(currentBudget, positionsOrGames[i], currentMasseSalariale, params);
+    const expense = expenses[i] || 0;
+    const result = simulateSplit(currentBudget, positionsOrGames[i], currentMasseSalariale, params, expense);
     results.push({
       split: i + 1,
       ...result,
@@ -220,6 +238,7 @@ export function simulateMultipleSplits(positionsOrGames, params = DEFAULT_PARAME
     totalLuxuryTax += result.luxuryTax;
     totalRevenueSharing += result.revenues.revenueSharing;
     totalCreditTresorerie += result.creditTresorerie;
+    totalExpenses += expense;
 
     // Ajuster la masse salariale si restructuration
     if (result.joueurLibere) {
@@ -240,6 +259,7 @@ export function simulateMultipleSplits(positionsOrGames, params = DEFAULT_PARAME
       totalLuxuryTax,
       totalRevenueSharing,
       totalCreditTresorerie,
+      totalExpenses,
       restructurations: results.filter(r => r.restructuration).length,
     },
   };

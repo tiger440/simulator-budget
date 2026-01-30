@@ -12,6 +12,7 @@ export default function SimulationPanel() {
     setTeamPosition,
     setAllPositions,
     setTeamGames,
+    setTeamExpense,
     setInputMode,
   } = useSimulator();
   const { isDark } = useTheme();
@@ -121,25 +122,46 @@ export default function SimulationPanel() {
       <div className="space-y-3 max-h-96 overflow-y-auto pr-2">
         {inputMode === INPUT_MODES.POSITION ? (
           activeTeam.positions.map((position, index) => (
-            <div key={index} className={`flex items-center gap-4 p-3 rounded-lg ${
+            <div key={index} className={`p-3 rounded-lg ${
               isDark ? 'bg-slate-700/30' : 'bg-slate-100'
             }`}>
-              <span className={`text-sm w-16 font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Split {index + 1}</span>
-              <select
-                value={position}
-                onChange={(e) => setTeamPosition(activeTeam.id, index, Number(e.target.value))}
-                className={`flex-1 px-4 py-2.5 border rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 cursor-pointer ${
-                  isDark
-                    ? 'bg-slate-700 border-slate-600 text-white'
-                    : 'bg-white border-slate-300 text-slate-800'
-                }`}
-              >
-                {Object.entries(POSITION_LABELS).map(([pos, label]) => (
-                  <option key={pos} value={pos}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-4">
+                <span className={`text-sm w-16 font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Split {index + 1}</span>
+                <select
+                  value={position}
+                  onChange={(e) => setTeamPosition(activeTeam.id, index, Number(e.target.value))}
+                  className={`flex-1 px-4 py-2.5 border rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 cursor-pointer ${
+                    isDark
+                      ? 'bg-slate-700 border-slate-600 text-white'
+                      : 'bg-white border-slate-300 text-slate-800'
+                  }`}
+                >
+                  {Object.entries(POSITION_LABELS).map(([pos, label]) => (
+                    <option key={pos} value={pos}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="mt-2 flex items-center gap-2">
+                <label className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Dépense:</label>
+                <input
+                  type="number"
+                  min="0"
+                  step={1000}
+                  value={activeTeam.expenses?.[index] || 0}
+                  onChange={(e) => setTeamExpense(activeTeam.id, index, Math.max(0, Number(e.target.value)))}
+                  placeholder="0"
+                  className={`w-28 px-3 py-1.5 border rounded-lg text-sm focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 ${
+                    isDark
+                      ? 'bg-slate-700 border-slate-600 text-white'
+                      : 'bg-white border-slate-300 text-slate-800'
+                  }`}
+                />
+                {(activeTeam.expenses?.[index] || 0) > 0 && (
+                  <span className="text-xs text-amber-500">-{formatNumber(activeTeam.expenses[index])}</span>
+                )}
+              </div>
             </div>
           ))
         ) : (
@@ -191,6 +213,25 @@ export default function SimulationPanel() {
               </div>
               <div className={`mt-2 text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                 Primes: {formatNumber((games?.gamesWon ?? 5) * 15000)} (games) + {formatNumber((games?.bosWon ?? 2) * 12000)} (BOs) = {formatNumber(((games?.gamesWon ?? 5) * 15000) + ((games?.bosWon ?? 2) * 12000))}
+              </div>
+              <div className="mt-3 flex items-center gap-2">
+                <label className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Dépense:</label>
+                <input
+                  type="number"
+                  min="0"
+                  step={1000}
+                  value={activeTeam.expenses?.[index] || 0}
+                  onChange={(e) => setTeamExpense(activeTeam.id, index, Math.max(0, Number(e.target.value)))}
+                  placeholder="0"
+                  className={`w-28 px-3 py-1.5 border rounded-lg text-sm focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 ${
+                    isDark
+                      ? 'bg-slate-700 border-slate-600 text-white'
+                      : 'bg-white border-slate-300 text-slate-800'
+                  }`}
+                />
+                {(activeTeam.expenses?.[index] || 0) > 0 && (
+                  <span className="text-xs text-amber-500">-{formatNumber(activeTeam.expenses[index])}</span>
+                )}
               </div>
             </div>
           ))

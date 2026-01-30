@@ -12,7 +12,7 @@ import {
 } from 'recharts';
 import { useSimulator } from '../context/SimulatorContext';
 import { useTheme } from '../context/ThemeContext';
-import { formatMoney, formatMoneyFull } from '../utils/calculations';
+import { formatMoney, formatMoneyFull, calculateSalaryFloor } from '../utils/calculations';
 import { BUDGET_STATUS } from '../utils/constants';
 
 function CustomTooltip({ active, payload, label, isDark }) {
@@ -42,9 +42,12 @@ function CustomTooltip({ active, payload, label, isDark }) {
 }
 
 export default function BudgetChart() {
-  const { simulations, state } = useSimulator();
+  const { simulations, state, activeSimulation } = useSimulator();
   const { isDark } = useTheme();
   const { parameters } = state;
+
+  // Masse salariale de l'équipe active pour le floor
+  const activeMasseSalariale = activeSimulation?.masseSalariale || 380000;
 
   // Préparer les données pour le graphique
   const chartData = [];
@@ -131,11 +134,11 @@ export default function BudgetChart() {
 
             {/* Lignes de référence */}
             <ReferenceLine
-              y={parameters.salaryCap.floor}
+              y={calculateSalaryFloor(activeMasseSalariale, parameters.revenusGarantis)}
               stroke="#ef4444"
               strokeDasharray="5 5"
               label={{
-                value: 'Floor',
+                value: `Floor (${formatMoney(calculateSalaryFloor(activeMasseSalariale, parameters.revenusGarantis))})`,
                 fill: '#ef4444',
                 fontSize: 10,
                 position: 'right',

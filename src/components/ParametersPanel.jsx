@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, HelpCircle } from 'lucide-react';
 import { useSimulator } from '../context/SimulatorContext';
 import { useTheme } from '../context/ThemeContext';
-import { formatNumber } from '../utils/calculations';
+import { formatNumber, calculateSalaryFloor } from '../utils/calculations';
 
 function NumberInput({ label, value, onChange, min = 0, step = 1000, tooltip, isDark }) {
   return (
@@ -65,9 +65,12 @@ function CollapsibleSection({ title, children, defaultOpen = false, isDark }) {
 }
 
 export default function ParametersPanel() {
-  const { state, setParameters, setNumSplits } = useSimulator();
+  const { state, setParameters, setNumSplits, activeSimulation } = useSimulator();
   const { isDark } = useTheme();
   const { parameters, numSplits } = state;
+
+  // Masse salariale de l'équipe active pour le calcul du floor
+  const activeMasseSalariale = activeSimulation?.masseSalariale || 380000;
 
   const updatePrime = (key, value) => {
     setParameters({
@@ -136,14 +139,6 @@ export default function ParametersPanel() {
         isDark={isDark}
       />
 
-      <NumberInput
-        label="Masse Salariale"
-        value={parameters.masseSalariale}
-        onChange={(v) => setParameters({ masseSalariale: v })}
-        tooltip="Coût total des salaires des 5 joueurs par split"
-        isDark={isDark}
-      />
-
       {/* Primes */}
       <CollapsibleSection title="Primes de Match" isDark={isDark}>
         <NumberInput
@@ -206,13 +201,32 @@ export default function ParametersPanel() {
           tooltip="Plafond 'souple' standard, dépassable via exceptions"
           isDark={isDark}
         />
-        <NumberInput
-          label="Salary Floor"
-          value={parameters.salaryCap.floor}
-          onChange={(v) => updateSalaryCap('floor', v)}
-          tooltip="Plancher minimum de masse salariale obligatoire"
-          isDark={isDark}
-        />
+        <div className={`flex items-center justify-between py-3 px-3 rounded-lg mb-2 ${
+          isDark ? 'bg-slate-700/30' : 'bg-slate-100'
+        }`}>
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            <label className={`text-sm ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>Salary Floor</label>
+            <div className="group relative">
+              <HelpCircle className={`w-4 h-4 cursor-help ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
+              <div className={`absolute left-6 top-0 w-64 p-3 rounded-lg text-xs opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 shadow-xl border ${
+                isDark ? 'bg-slate-900 text-slate-300 border-slate-700' : 'bg-white text-slate-600 border-slate-200'
+              }`}>
+                Formule: (masse salariale + revenus garantis) / (masse salariale × 0.75) × 100
+              </div>
+            </div>
+          </div>
+          <span className={`font-mono text-sm font-semibold ${isDark ? 'text-green-400' : 'text-green-600'}`}>
+            {formatNumber(calculateSalaryFloor(activeMasseSalariale, parameters.revenusGarantis))} €
+          </span>
+        </div>
+        <div className={`flex items-center justify-between py-2 px-3 rounded-lg mb-2 ${
+          isDark ? 'bg-slate-700/20' : 'bg-slate-50'
+        }`}>
+          <span className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Masse salariale équipe</span>
+          <span className={`text-xs font-mono ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            {formatNumber(activeMasseSalariale)}
+          </span>
+        </div>
       </CollapsibleSection>
 
       {/* Revenue Sharing */}
